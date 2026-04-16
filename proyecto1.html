@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Abismo — Exploración del Océano Profundo</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --ink:     #03060d;
+      --abyss:   #040c1a;
+      --deep:    #071828;
+      --glow-c:  #00e8c8;
+      --glow-b:  #0099ff;
+      --glow-v:  #7b2fff;
+      --text:    #c8dce8;
+      --muted:   #5a7a8a;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--ink);
+      color: var(--text);
+      font-family: 'Cormorant Garamond', serif;
+      overflow-x: hidden;
+      cursor: crosshair;
+    }
+
+    /* ── CANVAS PARTICLES ── */
+    #particles {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* ── HERO ── */
+    .hero {
+      position: relative;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 2rem;
+      z-index: 1;
+      overflow: hidden;
+    }
+
+    .hero::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 60% 50% at 50% 60%, rgba(0,232,200,.07) 0%, transparent 70%),
+        radial-gradient(ellipse 40% 60% at 30% 20%, rgba(0,153,255,.05) 0%, transparent 60%),
+        radial-gradient(ellipse 50% 40% at 75% 80%, rgba(123,47,255,.06) 0%, transparent 60%);
+      z-index: 0;
+    }
+
+    .depth-label {
+      font-family: 'Space Mono', monospace;
+      font-size: .65rem;
+      letter-spacing: .3em;
+      color: var(--glow-c);
+      text-transform: uppercase;
+      margin-bottom: 2rem;
+      opacity: 0;
+      animation: fadeUp .8s .3s forwards;
+    }
+
+    .hero-title {
+      font-size: clamp(4rem, 14vw, 11rem);
+      font-weight: 300;
+      line-height: .9;
+      letter-spacing: -.02em;
+      color: #fff;
+      text-shadow:
+        0 0 40px rgba(0,232,200,.3),
+        0 0 100px rgba(0,153,255,.15);
+      opacity: 0;
+      animation: fadeUp .9s .5s forwards;
+    }
+
+    .hero-title em {
+      font-style: italic;
+      color: var(--glow-c);
+      text-shadow:
+        0 0 30px rgba(0,232,200,.6),
+        0 0 80px rgba(0,232,200,.3);
+    }
+
+    .hero-sub {
+      margin-top: 2rem;
+      font-size: clamp(1rem, 2vw, 1.3rem);
+      font-weight: 300;
+      font-style: italic;
+      color: var(--muted);
+      max-width: 540px;
+      line-height: 1.7;
+      opacity: 0;
+      animation: fadeUp .9s .75s forwards;
+    }
+
+    .scroll-hint {
+      position: absolute;
+      bottom: 2.5rem;
+      left: 50%;
+      transform: translateX(-50%);
+      font-family: 'Space Mono', monospace;
+      font-size: .55rem;
+      letter-spacing: .25em;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: .75rem;
+      opacity: 0;
+      animation: fadeUp .8s 1.4s forwards;
+    }
+
+    .scroll-hint::after {
+      content: '';
+      display: block;
+      width: 1px;
+      height: 50px;
+      background: linear-gradient(to bottom, var(--glow-c), transparent);
+      animation: pulse 2s ease-in-out infinite;
+    }
+
+    /* ── SECTION BASE ── */
+    section {
+      position: relative;
+      z-index: 1;
+      padding: 6rem 2rem;
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    .section-tag {
+      font-family: 'Space Mono', monospace;
+      font-size: .6rem;
+      letter-spacing: .3em;
+      color: var(--glow-c);
+      text-transform: uppercase;
+      margin-bottom: 1rem;
+    }
+
+    .section-title {
+      font-size: clamp(2rem, 5vw, 3.5rem);
+      font-weight: 300;
+      line-height: 1.1;
+      color: #e0eef8;
+      margin-bottom: 1.5rem;
+    }
+
+    /* ── ZONES GRID ── */
+    .zones {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1.5rem;
+      margin-top: 3rem;
+    }
+
+    .zone-card {
+      background: rgba(7,24,40,.7);
+      border: 1px solid rgba(0,232,200,.08);
+      border-radius: 4px;
+      padding: 2rem 1.5rem;
+      position: relative;
+      overflow: hidden;
+      transition: transform .3s, border-color .3s;
+    }
+
+    .zone-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--glow-c), transparent);
+      opacity: 0;
+      transition: opacity .3s;
+    }
+
+    .zone-card:hover { transform: translateY(-4px); border-color: rgba(0,232,200,.25); }
+    .zone-card:hover::before { opacity: 1; }
+
+    .zone-depth {
+      font-family: 'Space Mono', monospace;
+      font-size: .65rem;
+      color: var(--glow-c);
+      letter-spacing: .15em;
+      margin-bottom: .75rem;
+    }
+
+    .zone-name {
+      font-size: 1.5rem;
+      font-weight: 300;
+      color: #e0eef8;
+      margin-bottom: .75rem;
+    }
+
+    .zone-desc {
+      font-size: .95rem;
+      color: var(--muted);
+      line-height: 1.65;
+    }
+
+    .zone-glow {
+      position: absolute;
+      bottom: -30px; right: -30px;
+      width: 100px; height: 100px;
+      border-radius: 50%;
+      filter: blur(40px);
+      opacity: .15;
+    }
+
+    /* ── CREATURES ── */
+    .creatures-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2rem;
+      margin-top: 3rem;
+    }
+
+    @media (max-width: 600px) { .creatures-grid { grid-template-columns: 1fr; } }
+
+    .creature {
+      display: flex;
+      gap: 1.5rem;
+      align-items: flex-start;
+      padding: 1.5rem;
+      border-left: 1px solid rgba(0,232,200,.12);
+      transition: border-color .3s;
+    }
+
+    .creature:hover { border-left-color: rgba(0,232,200,.4); }
+
+    .creature-icon {
+      font-size: 2.5rem;
+      flex-shrink: 0;
+      filter: drop-shadow(0 0 8px rgba(0,232,200,.5));
+    }
+
+    .creature-name {
+      font-size: 1.2rem;
+      font-weight: 400;
+      color: #d8ecf8;
+      margin-bottom: .4rem;
+    }
+
+    .creature-info {
+      font-size: .9rem;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    /* ── STAT BAR ── */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 1px;
+      background: rgba(0,232,200,.06);
+      border: 1px solid rgba(0,232,200,.06);
+      border-radius: 4px;
+      overflow: hidden;
+      margin-top: 5rem;
+    }
+
+    .stat {
+      background: var(--abyss);
+      padding: 2.5rem 2rem;
+      text-align: center;
+    }
+
+    .stat-num {
+      font-size: clamp(2.5rem, 5vw, 4rem);
+      font-weight: 300;
+      color: #fff;
+      text-shadow: 0 0 20px rgba(0,232,200,.4);
+      display: block;
+    }
+
+    .stat-unit {
+      font-family: 'Space Mono', monospace;
+      font-size: .6rem;
+      color: var(--glow-c);
+      letter-spacing: .2em;
+    }
+
+    .stat-label {
+      font-size: .85rem;
+      color: var(--muted);
+      margin-top: .3rem;
+      font-style: italic;
+    }
+
+    /* ── QUOTE ── */
+    .quote-section {
+      text-align: center;
+      padding: 8rem 2rem;
+      position: relative;
+      z-index: 1;
+    }
+
+    .quote-section::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse 70% 60% at 50% 50%, rgba(0,153,255,.04) 0%, transparent 70%);
+      z-index: 0;
+    }
+
+    .big-quote {
+      position: relative;
+      z-index: 1;
+      font-size: clamp(1.5rem, 4vw, 3rem);
+      font-style: italic;
+      font-weight: 300;
+      color: #c0d8e8;
+      max-width: 800px;
+      margin: 0 auto;
+      line-height: 1.4;
+    }
+
+    .big-quote span { color: var(--glow-c); }
+
+    .quote-attr {
+      margin-top: 2rem;
+      font-family: 'Space Mono', monospace;
+      font-size: .6rem;
+      letter-spacing: .25em;
+      color: var(--muted);
+    }
+
+    /* ── FOOTER ── */
+    footer {
+      position: relative;
+      z-index: 1;
+      border-top: 1px solid rgba(0,232,200,.07);
+      padding: 3rem 2rem;
+      text-align: center;
+    }
+
+    .footer-logo {
+      font-size: 2rem;
+      font-weight: 300;
+      letter-spacing: .15em;
+      color: rgba(255,255,255,.15);
+    }
+
+    .footer-copy {
+      margin-top: 1rem;
+      font-family: 'Space Mono', monospace;
+      font-size: .55rem;
+      letter-spacing: .2em;
+      color: var(--muted);
+    }
+
+    /* ── DIVIDER ── */
+    .divider {
+      position: relative;
+      z-index: 1;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(0,232,200,.15), transparent);
+      margin: 0 auto;
+      max-width: 1100px;
+    }
+
+    /* ── ANIMATIONS ── */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: .4; }
+      50%       { opacity: 1; }
+    }
+
+    /* reveal on scroll */
+    .reveal {
+      opacity: 0;
+      transform: translateY(30px);
+      transition: opacity .8s ease, transform .8s ease;
+    }
+    .reveal.visible {
+      opacity: 1;
+      transform: none;
+    }
+  </style>
+</head>
+<body>
+
+<canvas id="particles"></canvas>
+
+<!-- HERO -->
+<div class="hero">
+  <p class="depth-label">Expedición · Zona Hadal · −11.000 m</p>
+  <h1 class="hero-title">El Gran<br/><em>Abismo</em></h1>
+  <p class="hero-sub">Más del 80% del océano permanece inexplorado. Más oscuro que el espacio exterior, más antiguo que el tiempo.</p>
+  <div class="scroll-hint">DESCIENDE</div>
+</div>
+
+<!-- ZONAS -->
+<div class="divider"></div>
+<section class="reveal">
+  <p class="section-tag">Estratigrafía oceánica</p>
+  <h2 class="section-title">Las Cinco Zonas<br/>de la Oscuridad</h2>
+  <p style="color:var(--muted);font-style:italic;max-width:520px;line-height:1.7;">El océano se divide en capas según la profundidad y la cantidad de luz que las penetra. Cada zona alberga un ecosistema radicalmente distinto.</p>
+  <div class="zones">
+    <div class="zone-card">
+      <div class="zone-depth">0 – 200 m</div>
+      <div class="zone-name">Epipelágica</div>
+      <div class="zone-desc">La zona iluminada. Aquí vive el 90% de la vida marina conocida. Corales, tiburones, ballenas.</div>
+      <div class="zone-glow" style="background:var(--glow-b);"></div>
+    </div>
+    <div class="zone-card">
+      <div class="zone-depth">200 – 1.000 m</div>
+      <div class="zone-name">Mesopelágica</div>
+      <div class="zone-desc">La zona crepuscular. La luz solar apenas llega. Los peces producen su propio resplandor.</div>
+      <div class="zone-glow" style="background:var(--glow-c);"></div>
+    </div>
+    <div class="zone-card">
+      <div class="zone-depth">1.000 – 4.000 m</div>
+      <div class="zone-name">Batipelágica</div>
+      <div class="zone-desc">Oscuridad total. Agua helada. Criaturas de pesadilla con mandíbulas desproporcionadas.</div>
+      <div class="zone-glow" style="background:var(--glow-v);"></div>
+    </div>
+    <div class="zone-card">
+      <div class="zone-depth">4.000 – 6.000 m</div>
+      <div class="zone-name">Abisopelágica</div>
+      <div class="zone-desc">Llanuras abisales. Silencio absoluto. Montañas y cordilleras ocultas bajo el peso del mar.</div>
+      <div class="zone-glow" style="background:var(--glow-c);"></div>
+    </div>
+    <div class="zone-card">
+      <div class="zone-depth">6.000 – 11.000 m</div>
+      <div class="zone-name">Hadal</div>
+      <div class="zone-desc">Las fosas. El punto más profundo de la Tierra. Solo 3 personas han llegado hasta aquí.</div>
+      <div class="zone-glow" style="background:#ff3060;"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ESTADÍSTICAS -->
+<div class="divider"></div>
+<section class="reveal" style="padding-top:0">
+  <div class="stats">
+    <div class="stat">
+      <span class="stat-num">11</span>
+      <span class="stat-unit">km de profundidad</span>
+      <p class="stat-label">Fosa de las Marianas</p>
+    </div>
+    <div class="stat">
+      <span class="stat-num">80%</span>
+      <span class="stat-unit">sin explorar</span>
+      <p class="stat-label">Del total oceánico</p>
+    </div>
+    <div class="stat">
+      <span class="stat-num">−2°</span>
+      <span class="stat-unit">Celsius</span>
+      <p class="stat-label">Temperatura hadal</p>
+    </div>
+    <div class="stat">
+      <span class="stat-num">1.100</span>
+      <span class="stat-unit">atm de presión</span>
+      <p class="stat-label">En el punto más hondo</p>
+    </div>
+  </div>
+</section>
+
+<!-- CRIATURAS -->
+<div class="divider" style="margin-top:4rem"></div>
+<section class="reveal">
+  <p class="section-tag">Bestiario de las profundidades</p>
+  <h2 class="section-title">Seres del<br/>Eterno Abismo</h2>
+  <div class="creatures-grid">
+    <div class="creature">
+      <div class="creature-icon">🦑</div>
+      <div>
+        <div class="creature-name">Calamar Colosal</div>
+        <div class="creature-info">El invertebrado más grande del mundo. Ojos del tamaño de una pelota de fútbol. Nunca ha sido filmado vivo en su hábitat natural profundo.</div>
+      </div>
+    </div>
+    <div class="creature">
+      <div class="creature-icon">🐟</div>
+      <div>
+        <div class="creature-name">Pez Linterna</div>
+        <div class="creature-info">Produce bioluminiscencia para comunicarse en la oscuridad. Su migración vertical diaria es uno de los mayores movimientos de biomasa del planeta.</div>
+      </div>
+    </div>
+    <div class="creature">
+      <div class="creature-icon">🦈</div>
+      <div>
+        <div class="creature-name">Tiburón Duende</div>
+        <div class="creature-info">Una reliquia viviente de hace 125 millones de años. Sus mandíbulas se proyectan hacia afuera para capturar presas a gran velocidad.</div>
+      </div>
+    </div>
+    <div class="creature">
+      <div class="creature-icon">🪼</div>
+      <div>
+        <div class="creature-name">Medusa Inmortal</div>
+        <div class="creature-info"><em>Turritopsis dohrnii</em>: el único animal biológicamente inmortal. Puede revertir su ciclo vital al estado juvenil de forma indefinida.</div>
+      </div>
+    </div>
+    <div class="creature">
+      <div class="creature-icon">🐙</div>
+      <div>
+        <div class="creature-name">Pulpo Dumbo</div>
+        <div class="creature-info">Vive a más de 4.000 metros. Sus aletas parecen orejas de elefante. Nada de forma etérea por el abismo con gracia inquietante.</div>
+      </div>
+    </div>
+    <div class="creature">
+      <div class="creature-icon">🐠</div>
+      <div>
+        <div class="creature-name">Pez Víbora</div>
+        <div class="creature-info">Dientes tan largos que no caben en su boca cerrada. Usa fotóforos en su vientre para camuflarse contra la tenue luz que viene de arriba.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- QUOTE -->
+<div class="quote-section">
+  <blockquote class="big-quote">
+    "Sabemos más sobre la superficie de <span>Marte</span> que sobre el fondo de nuestros propios océanos."
+  </blockquote>
+  <p class="quote-attr">— NOAA · National Oceanic and Atmospheric Administration</p>
+</div>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo">ABISMO</div>
+  <p class="footer-copy">EXPLORACIÓN · OCEANOGRAFÍA · CIENCIA PROFUNDA</p>
+</footer>
+
+<script>
+  // ── PARTICLE CANVAS ──
+  const canvas = document.getElementById('particles');
+  const ctx = canvas.getContext('2d');
+  let W, H, particles = [];
+
+  function resize() {
+    W = canvas.width = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+  }
+
+  class Particle {
+    constructor() { this.reset(); }
+    reset() {
+      this.x = Math.random() * W;
+      this.y = Math.random() * H;
+      this.r = Math.random() * 1.5 + .3;
+      this.vy = -(Math.random() * .3 + .05);
+      this.vx = (Math.random() - .5) * .1;
+      this.alpha = Math.random() * .5 + .1;
+      this.color = Math.random() > .6
+        ? `rgba(0,232,200,${this.alpha})`
+        : Math.random() > .5
+          ? `rgba(0,153,255,${this.alpha})`
+          : `rgba(200,220,240,${this.alpha * .4})`;
+      this.life = 0;
+      this.maxLife = Math.random() * 200 + 100;
+    }
+    update() {
+      this.x += this.vx;
+      this.y += this.vy;
+      this.life++;
+      if (this.life > this.maxLife || this.y < -10) this.reset();
+    }
+    draw() {
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
+      ctx.fillStyle = this.color;
+      ctx.fill();
+    }
+  }
+
+  function init() {
+    resize();
+    particles = Array.from({ length: 120 }, () => new Particle());
+  }
+
+  function loop() {
+    ctx.clearRect(0, 0, W, H);
+    particles.forEach(p => { p.update(); p.draw(); });
+    requestAnimationFrame(loop);
+  }
+
+  window.addEventListener('resize', resize);
+  init(); loop();
+
+  // ── SCROLL REVEAL ──
+  const reveals = document.querySelectorAll('.reveal');
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+  }, { threshold: .1 });
+  reveals.forEach(el => io.observe(el));
+
+  // ── MOUSE GLOW ──
+  document.addEventListener('mousemove', e => {
+    document.body.style.setProperty('--mx', e.clientX + 'px');
+    document.body.style.setProperty('--my', e.clientY + 'px');
+  });
+</script>
+</body>
+</html>
